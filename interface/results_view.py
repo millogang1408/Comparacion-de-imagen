@@ -1,7 +1,6 @@
 import cv2
 
 from association.matching import Match
-from association.classification import ObjectChange
 
 
 COLORS = {
@@ -12,39 +11,46 @@ COLORS = {
 }
 
 
-def draw_detections(image_bgr, detections, change_types: dict[int, str]) -> object:
+def draw_detections(image_bgr, detections, change_types: dict[int, str],
+                    pair_ids: dict[int, int]) -> object:
     canvas = image_bgr.copy()
-    for index, detection in enumerate(detections, start=1):
-        change_type = change_types.get(index - 1, "sin cambios")
+    for index, detection in enumerate(detections):
+        change_type = change_types.get(index, "sin cambios")
         color = COLORS.get(change_type, (180, 180, 180))
         x1, y1, x2, y2 = (round(value) for value in detection.box)
         cv2.rectangle(canvas, (x1, y1), (x2, y2), color, 2)
-        label = f"{index} {detection.class_name} {detection.confidence:.2f}"
-        cv2.rectangle(canvas, (x1, max(0, y1 - 24)), (min(canvas.shape[1], x1 + 260), y1), color, -1)
-        cv2.putText(canvas, label, (x1 + 3, max(12, y1 - 7)), cv2.FONT_HERSHEY_SIMPLEX,
-                    0.48, (0, 0, 0), 1, cv2.LINE_AA)
+        pair_label = f" #{pair_ids[index]}" if index in pair_ids else ""
+        label = f"{detection.class_name}{pair_label} {detection.confidence:.2f}"
+        label_y = max(16, y1 - 7)
+        cv2.putText(canvas, label, (x1 + 3, label_y), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.48, color, 3, cv2.LINE_AA)
+        cv2.putText(canvas, label, (x1 + 3, label_y), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.48, (255, 255, 255), 1, cv2.LINE_AA)
     return canvas
 
 
 def draw_results(image_a, image_b, detections_a, detections_b, changes,
                  matches: list[Match]) -> tuple[object, object]:
+    index_a = {id(detection): index for index, detection in enumerate(detections_a)}
+    index_b = {id(detection): index for index, detection in enumerate(detections_b)}
     type_a: dict[int, str] = {}
     type_b: dict[int, str] = {}
+    pair_a: dict[int, int] = {}
+    pair_b: dict[int, int] = {}
 
     for change in changes:
         if change.detection_a is not None:
-            type_a[detections_a.index(change.detection_a)] = change.change_type
+            type_a[index_a[id(change.detection_a)]] = change.change_type
         if change.detection_b is not None:
-            type_b[detections_b.index(change.detection_b)] = change.change_type
+            type_b[index_b[id(change.detection_b)]] = change.change_type
 
-    canvas_a = draw_detections(image_a, detections_a, type_a)
-    canvas_b = draw_detections(image_b, detections_b, type_b)
+    # El mismo identificador permite localizar la pareja en ambas fotografías.
+    for pair_number, match in enumerate(matches, start=1):
+        pair_a[index_a[id(match.detection_a)]] = pair_number
+        pair_b[index_b[id(match.detection_b)]] = pair_number
 
-    for match in matches:
-        ax, ay = match.detection_a.center
-        bx, by = match.detection_b.center
-        cv2.line(canvas_a, (round(ax), round(ay)), (round(bx), round(by)), (220, 220, 220), 1)
-
+    canvas_a = draw_detections(image_a, detections_a, type_a, pair_a)
+    canvas_b = draw_detections(image_b, detections_b, type_b, pair_b)
     return canvas_a, canvas_b
 
 
@@ -55,7 +61,9 @@ def draw_legend(image_bgr):
     y = 25
     for label, color in labels:
         cv2.rectangle(canvas, (10, y - 14), (30, y + 2), color, -1)
-        cv2.putText(canvas, label, (36, y), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (20, 20, 20), 2, cv2.LINE_AA)
-        cv2.putText(canvas, label, (36, y), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1, cv2.LINE_AA)
+        cv2.putText(canvas, label, (36, y), cv2.FONT_HERSHEY_SIMPLEX, 0.55,
+                    (20, 20, 20), 2, cv2.LINE_AA)
+        cv2.putText(canvas, label, (36, y), cv2.FONT_HERSHEY_SIMPLEX, 0.55,
+                    (255, 255, 255), 1, cv2.LINE_AA)
         y += 24
     return canvas
