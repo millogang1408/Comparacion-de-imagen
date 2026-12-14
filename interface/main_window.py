@@ -128,6 +128,18 @@ class MainWindow:
                                           filetypes=(("Imágenes", "*.jpg *.jpeg *.png *.bmp *.tif *.tiff"),))
         if path:
             variable.set(path)
+            # Un nuevo archivo invalida los resultados anteriores para evitar
+            # exportar un análisis viejo asociado a rutas nuevas.
+            self.result_a = None
+            self.result_b = None
+            self.detections_a = []
+            self.detections_b = []
+            self.matches = []
+            self.changes = []
+            for row in self.table.get_children():
+                self.table.delete(row)
+            self.summary_label.configure(text="Resumen: sin análisis")
+            self.status.set("Imágenes actualizadas. Inicie un nuevo análisis.")
             try:
                 image = load_image(path)
                 if variable is self.image_a_path:
@@ -294,7 +306,7 @@ class MainWindow:
             messagebox.showinfo("Imágenes guardadas", "Las imágenes se guardaron en la carpeta seleccionada.")
 
     def _export_report(self):
-        if not self.changes:
+        if self.result_a is None or self.result_b is None:
             messagebox.showwarning("Sin resultados", "Primero debe completar el análisis.")
             return
 
