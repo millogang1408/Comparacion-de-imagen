@@ -45,11 +45,11 @@ El sistema no detectara una categoria que no exista en el conjunto del modelo. T
 
 ## Configuracion recomendada
 
-- Confianza inicial: `0.20`
+- Confianza inicial de la interfaz: `0.10`
 - Coste asociado inicial: `0.55`
 - Umbral de desplazamiento: `0.035`
 - Pesos: distancia `0.70`, IoU `0.30`
-- Preprocesamiento inicial: `none` (usar la imagen original)
+- Preprocesamiento inicial de la interfaz: `clahe` (contraste local; comparar también con `none`)
 
 ## Pruebas
 
@@ -57,7 +57,7 @@ El sistema no detectara una categoria que no exista en el conjunto del modelo. T
 venv\Scripts\python -m pytest
 ```
 
-Las pruebas actuales utilizan detecciones sinteticas para validar de forma determinista preprocesamiento, IoU, emparejamiento, una asignacion por objeto y las cuatro clasificaciones.
+Las pruebas utilizan detecciones sinteticas para validar de forma determinista preprocesamiento, IoU, emparejamiento, asignaciones no emparejadas y las cuatro clasificaciones. Ejecutelas localmente antes de considerar validada esta rama.
 
 ## Documentacion
 
