@@ -1,5 +1,7 @@
 from types import SimpleNamespace
 
+import pytest
+
 from models.detector import ObjectDetector
 
 
@@ -40,3 +42,39 @@ def test_detect_returns_all_objects(monkeypatch):
 
     assert len(detections) == 2
     assert [detection.class_name for detection in detections] == ["chair", "chair"]
+
+
+def test_detector_rejects_invalid_confidence(monkeypatch):
+    def unexpected_model_load(_model_name):
+        pytest.fail("No debe cargar el modelo si la configuración es inválida.")
+
+    monkeypatch.setattr("models.detector.YOLO", unexpected_model_load)
+
+    with pytest.raises(ValueError, match="entre 0.0 y 1.0"):
+        ObjectDetector(confidence_threshold=1.5)
+
+
+def test_detect_rejects_invalid_confidence(monkeypatch):
+    class FakeModel:
+        names = {}
+
+    monkeypatch.setattr("models.detector.YOLO", lambda _model_name: FakeModel())
+    detector = ObjectDetector()
+
+    with pytest.raises(ValueError, match="entre 0.0 y 1.0"):
+        detector.detect(object(), confidence_threshold=-0.1)
+
+
+def test_detect_handles_missing_boxes(monkeypatch):
+    result = SimpleNamespace(boxes=None)
+
+    class FakeModel:
+        names = {}
+
+        def predict(self, image, **kwargs):
+            return [result]
+
+    monkeypatch.setattr("models.detector.YOLO", lambda _model_name: FakeModel())
+    detector = ObjectDetector()
+
+    assert detector.detect(object()) == []
