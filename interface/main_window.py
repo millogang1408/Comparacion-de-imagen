@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from pathlib import Path
 import threading
+import queue
 
 import cv2
 from PIL import Image, ImageTk
@@ -41,6 +42,8 @@ class MainWindow:
         self.changes = []
         self.preview_sources = {"a": None, "b": None}
         self.resize_job = None
+        self.analysis_queue = queue.Queue()
+        self.analysis_poll_job = None
 
         self._build_ui()
         self.root.bind("<Configure>", self._schedule_preview_resize)
@@ -181,46 +184,67 @@ class MainWindow:
             messagebox.showwarning("Faltan imágenes", "Seleccione ambas fotografías.")
             return
 
+        # Leer todas las variables Tk en el hilo principal antes de iniciar el worker.
+        config = {
+            "path_a": self.image_a_path.get(),
+            "path_b": self.image_b_path.get(),
+            "confidence": self.confidence.get(),
+            "max_cost": self.max_cost.get(),
+            "movement": self.movement.get(),
+            "alpha": self.alpha.get(),
+            "preprocess_mode": self.preprocess_mode.get(),
+        }
         self.status.set("Procesando imágenes...")
         self.analyze_button.configure(state="disabled")
         self.progress.start(10)
-        threading.Thread(target=self._analyze, daemon=True).start()
+        self.analysis_poll_job = self.root.after(100, self._poll_analysis_queue)
+        threading.Thread(target=self._analyze, args=(config,), daemon=True).start()
 
-    def _analyze(self):
+    def _analyze(self, config):
         try:
-            image_a = load_image(self.image_a_path.get())
-            image_b = load_image(self.image_b_path.get())
+            image_a = load_image(config["path_a"])
+            image_b = load_image(config["path_b"])
             width, height = validate_image_pair(image_a, image_b)
 
-            processed_a = preprocess(image_a, self.preprocess_mode.get())
-            processed_b = preprocess(image_b, self.preprocess_mode.get())
+            processed_a = preprocess(image_a, config["preprocess_mode"])
+            processed_b = preprocess(image_b, config["preprocess_mode"])
 
-            detector = ObjectDetector(confidence_threshold=self.confidence.get())
-            detections_a = detector.detect(processed_a, self.confidence.get())
-            detections_b = detector.detect(processed_b, self.confidence.get())
+            detector = ObjectDetector(confidence_threshold=config["confidence"])
+            detections_a = detector.detect(processed_a, config["confidence"])
+            detections_b = detector.detect(processed_b, config["confidence"])
 
-            beta = 1.0 - self.alpha.get()
+            beta = 1.0 - config["alpha"]
             matches, disappeared, new = associate(
                 detections_a, detections_b, width, height,
-                max_cost=self.max_cost.get(), alpha=self.alpha.get(), beta=beta,
+                max_cost=config["max_cost"], alpha=config["alpha"], beta=beta,
             )
-            changes = classify_changes(matches, disappeared, new, self.movement.get())
+            changes = classify_changes(matches, disappeared, new, config["movement"])
 
             result_a, result_b = draw_results(image_a, image_b, detections_a, detections_b,
                                               changes, matches)
             result_a = draw_legend(result_a)
             result_b = draw_legend(result_b)
 
-            self.result_a = result_a
-            self.result_b = result_b
-            self.detections_a = detections_a
-            self.detections_b = detections_b
-            self.matches = matches
-            self.changes = changes
-
-            self.root.after(0, lambda: self._present_results())
+            payload = (result_a, result_b, detections_a, detections_b, matches, changes)
+            self.analysis_queue.put(("success", payload))
         except Exception as error:
-            self.root.after(0, lambda: self._analysis_error(error))
+            self.analysis_queue.put(("error", error))
+
+    def _poll_analysis_queue(self):
+        try:
+            result_type, payload = self.analysis_queue.get_nowait()
+        except queue.Empty:
+            self.analysis_poll_job = self.root.after(100, self._poll_analysis_queue)
+            return
+
+        self.analysis_poll_job = None
+        if result_type == "error":
+            self._analysis_error(payload)
+            return
+
+        (self.result_a, self.result_b, self.detections_a, self.detections_b,
+         self.matches, self.changes) = payload
+        self._present_results()
 
     def _present_results(self):
         self.progress.stop()
