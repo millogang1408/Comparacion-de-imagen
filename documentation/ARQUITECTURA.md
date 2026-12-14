@@ -71,7 +71,7 @@ $$
 
 Se recomienda una asociación máxima de `0.55`, ajustable por interfaz o código. Los pesos permiten experimentar con posición y forma sin combinar unidades heterogéneas.
 
-`linear_sum_assignment` de SciPy genera una asignación uno a uno. Los pares con coste superior al máximo permitido se rechazan y sus detecciones pasan a nuevos o desaparecidos.
+`linear_sum_assignment` de SciPy genera una asignación uno a uno sobre una matriz aumentada con columnas ficticias de no-asociación. Cada detección de A puede quedar sin pareja con un coste de rechazo superior al umbral. Los pares reales cuyo coste supera el máximo se marcan como no válidos antes de resolver la asignación. Esto evita que el algoritmo se vea obligado a emparejar detecciones incompatibles y que una pareja inválida bloquee otra asociación válida.
 
 ## 6. Clasificación
 
@@ -91,7 +91,7 @@ Las detecciones A sin asociación son desaparecidas. Las detecciones B sin asoci
 - Rojo: objeto desaparecido.
 - Azul: objeto nuevo.
 
-Cada caja incluirá categoría, identificador temporal y tipo de cambio. Las parejas desplazadas o sin cambios se conectarán con una línea. Las posiciones se redibujarán sobre las imágenes originales.
+Cada caja incluirá categoría y confianza. Las detecciones asociadas compartirán un identificador de pareja visible en ambas fotografías. No se dibujan líneas entre coordenadas de imágenes distintas sobre una sola fotografía, porque esas líneas no representan una trayectoria física.
 
 ## 8. Informe
 
@@ -99,7 +99,7 @@ El informe TXT contendrá rutas de entrada, fecha, cantidades globales y detalle
 
 ## 9. Reglas de calidad
 
-- Validar formatos, dimensiones y archivos legibles.
+- Validar formatos, dimensiones y archivos legibles. La primera versión exige dimensiones idénticas; no realiza alineación geométrica ni corrección de perspectiva.
 - No alterar las imágenes originales.
 - Evitar inferencias de identidad individual.
 - Separar pruebas de detección y pruebas de asociación.
