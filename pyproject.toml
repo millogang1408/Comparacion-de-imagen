@@ -1,0 +1,9 @@
+[project]
+name = "detector-cambios"
+version = "0.1.0"
+requires-python = ">=3.10,<3.14"
+description = "Deteccion y clasificacion de cambios entre dos fotografias"
+
+[tool.pytest.ini_options]
+python_files = ["test_*.py"]
+addopts = "-q"
