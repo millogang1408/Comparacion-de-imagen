@@ -22,13 +22,16 @@ def validate_image_pair(image_a: np.ndarray, image_b: np.ndarray) -> tuple[int, 
     if image_a is None or image_b is None:
         raise ValueError("Se requieren dos imágenes.")
     if image_a.ndim != 3 or image_b.ndim != 3:
-        raise ValueError("Las imágenes deben tener tres canales BGR/RGB.")
+        raise ValueError("Las imágenes deben tener tres canales BGR.")
+    if image_a.shape[2] != 3 or image_b.shape[2] != 3:
+        raise ValueError("Las imágenes deben tener exactamente tres canales BGR.")
 
     height_a, width_a = image_a.shape[:2]
     height_b, width_b = image_b.shape[:2]
-    if abs(width_a - width_b) > max(width_a, width_b) * 0.05:
-        raise ValueError("El ancho de ambas imágenes difiere demasiado.")
-    if abs(height_a - height_b) > max(height_a, height_b) * 0.05:
-        raise ValueError("La altura de ambas imágenes difiere demasiado.")
+    if (width_a, height_a) != (width_b, height_b):
+        raise ValueError(
+            "Las imágenes deben tener exactamente las mismas dimensiones para comparar "
+            "coordenadas de objetos sin introducir un error de escala."
+        )
 
-    return (width_a, height_a)
+    return width_a, height_a
