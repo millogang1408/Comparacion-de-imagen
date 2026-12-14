@@ -144,12 +144,15 @@ class MainWindow:
                 image = load_image(path)
                 if variable is self.image_a_path:
                     self.original_a = image
-                    self.preview_sources["a"] = image
-                    self._show_preview_pair()
                 else:
                     self.original_b = image
-                    self.preview_sources["b"] = image
-                    self._show_preview_pair()
+
+                # Al cambiar cualquiera de las entradas, ambas vistas vuelven
+                # a las fotos originales y no mezclan una foto nueva con
+                # resultados anotados de un análisis anterior.
+                self.preview_sources["a"] = self.original_a
+                self.preview_sources["b"] = self.original_b
+                self._show_preview_pair()
             except Exception as error:
                 messagebox.showerror("Error de imagen", str(error))
 
