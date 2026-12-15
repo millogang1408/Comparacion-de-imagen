@@ -97,7 +97,7 @@ def register_and_compare(image_a, image_b, min_matches=12, min_inlier_ratio=0.25
         raise ValueError("No hay suficientes detalles visuales para alinear las imágenes.")
 
     pairs = cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(desc_b, desc_a, k=2)
-    good = [first for first, second in pairs if first.distance < 0.75 * second.distance]
+    good = [pair[0] for pair in pairs if len(pair) == 2 and pair[0].distance < 0.75 * pair[1].distance]
     if len(good) < min_matches:
         raise ValueError(f"Alineación insuficiente: solo {len(good)} correspondencias válidas.")
 
