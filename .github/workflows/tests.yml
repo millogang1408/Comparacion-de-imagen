@@ -6,6 +6,7 @@ on:
       - main
       - "mejoras/**"
       - "fix/**"
+      - "feature/**"
   pull_request:
     branches:
       - main
