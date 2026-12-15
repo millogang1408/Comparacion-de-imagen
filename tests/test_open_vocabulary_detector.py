@@ -29,12 +29,12 @@ def test_prompt_vocabulary_covers_four_families():
 def test_detector_returns_family_and_detection_fields(monkeypatch):
     result = SimpleNamespace(boxes=SimpleNamespace(
         xyxy=[Box((1, 2, 30, 40)), Box((50, 5, 90, 60))],
-        cls=[Value(0), Value(23)],
+        cls=[Value(0), Value(PROMPTS.index("tree"))],
         conf=[Value(0.91), Value(0.76)],
     ))
 
     class FakeModel:
-        names = {0: "person", 23: "tree"}
+        names = {0: "person", PROMPTS.index("tree"): "tree"}
 
         def set_classes(self, classes):
             assert classes == PROMPTS
