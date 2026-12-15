@@ -28,7 +28,7 @@ PROMPTS_BY_FAMILY = {
         "window", "fence", "wall", "building", "house", "streetlight",
         "traffic sign", "trash can", "backpack", "suitcase", "bottle",
         "cup", "book", "laptop", "computer monitor", "television",
-        "refrigerator", "microwave", "umbrella", "handbag", "suitcase",
+        "refrigerator", "microwave", "umbrella", "handbag",
         "wheelbarrow", "toolbox", "bicycle helmet", "box", "plant pot",
     ],
 }
