@@ -34,7 +34,7 @@ def test_detector_returns_family_and_detection_fields(monkeypatch):
     ))
 
     class FakeModel:
-        names = {0: "person", 3: "tree"}
+        names = {0: "person", 23: "tree"}
 
         def set_classes(self, classes):
             assert classes == PROMPTS
