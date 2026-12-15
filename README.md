@@ -1,74 +1,59 @@
-# Sistema de deteccion y clasificacion de cambios en objetos
+# Sistema de detección y clasificación de cambios en imágenes
 
-Aplicacion de escritorio en Python que compara dos fotografias de un mismo espacio y clasifica cambios por categoria de objeto: nuevos, desaparecidos, desplazados y sin cambios.
+Aplicación de escritorio en Python que compara dos fotografías de un mismo espacio y clasifica objetos como nuevos, desaparecidos, desplazados o sin cambios.
 
-## Requisitos
+## Detector de objetos
 
-- Windows 11
-- Python 3.10 o posterior compatible
-- Alrededor de 1 GB libre para el entorno y las dependencias
-- Conexion a Internet solo para descargar `yolo11n.pt` la primera vez
+La interfaz utiliza **YOLO-World** con un vocabulario configurable. La primera versión contempla cuatro familias:
 
-## Instalacion
+- **Personas:** personas, niños y adultos.
+- **Animales:** perros, gatos, aves y otros animales incluidos en el vocabulario.
+- **Plantas:** árboles, palmeras, arbustos, flores, césped y plantas en macetas.
+- **Objetos:** vehículos, muebles, elementos de vivienda, herramientas y otros objetos cotidianos.
 
-Desde la carpeta del proyecto:
+El vocabulario está definido en `models/open_vocabulary_detector.py`. Se puede ampliar agregando términos y asignándolos a una familia. El detector devuelve cajas delimitadoras y etiquetas; no genera mapas de regiones de diferencia.
+
+## Flujo de comparación
+
+1. Se cargan las dos fotografías y se comprueba que sus dimensiones sean compatibles.
+2. Se aplica el preprocesamiento seleccionado.
+3. El detector reconoce las categorías del vocabulario en cada fotografía.
+4. Las detecciones se agrupan por clase y se asocian mediante el algoritmo húngaro y el coste geométrico.
+5. Cada detección se clasifica como nueva, desaparecida, desplazada o sin cambios.
+6. Se dibujan cajas y etiquetas sobre las fotografías originales y se permite exportar el resultado.
+
+La asociación es una correspondencia por clase y geometría; no demuestra identidad física entre dos detecciones.
+
+## Requisitos e instalación
+
+- Python 3.10 o posterior.
+- Dependencias de `requirements.txt`.
+- Conexión a Internet durante la primera ejecución para descargar `yolov8s-worldv2.pt`.
+
+En PowerShell, desde la carpeta del proyecto:
 
 ```powershell
 python -m venv venv
 venv\Scripts\activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-```
-
-## Ejecucion
-
-```powershell
 python main.py
 ```
-
-## Uso
-
-1. Seleccione la fotografia inicial.
-2. Seleccione la fotografia posterior.
-3. Ajuste confianza, coste, umbral de movimiento y preprocesamiento.
-4. Pulse **Iniciar analisis**.
-5. Consulte la tabla y las cajas coloreadas.
-6. Use **Guardar imagenes** o **Exportar informe**.
-
-Las cajas se representan sobre las fotografias originales. Los identificadores mostrados son temporales y no representan identidad fisica.
-
-## Modelo
-
-Se utiliza Ultralytics YOLO11 nano (`yolo11n.pt`), version ligera para CPU. Ultralytics descarga el peso automaticamente la primera ejecucion. El modelo conoce 80 categorias COCO, entre ellas silla, mesa, persona, botella y computadora portatil.
-
-El sistema no detectara una categoria que no exista en el conjunto del modelo. Tampoco garantiza que dos apariciones de la misma categoria correspondan al mismo objeto fisico.
-
-## Configuracion recomendada
-
-- Confianza inicial de la interfaz: `0.10`
-- Coste asociado inicial: `0.55`
-- Umbral de desplazamiento: `0.035`
-- Pesos: distancia `0.70`, IoU `0.30`
-- Preprocesamiento inicial de la interfaz: `clahe` (contraste local; comparar también con `none`)
 
 ## Pruebas
 
 ```powershell
-venv\Scripts\python -m pytest
+python -m pytest
 ```
 
-Las pruebas utilizan detecciones sinteticas para validar de forma determinista preprocesamiento, IoU, emparejamiento, asignaciones no emparejadas y las cuatro clasificaciones. Ejecutelas localmente antes de considerar validada esta rama.
+Las pruebas automatizadas utilizan modelos simulados para comprobar la conversión de resultados y la asignación de familias. No equivalen a una validación de precisión con fotografías reales.
 
-## Documentacion
+## Limitaciones conocidas
 
-- `documentation/ARQUITECTURA.md`: diseno tecnico.
-- `documentation/MODELO_LIMITACIONES.md`: modelo y limitaciones.
-- `documentation/VALIDACION.md`: protocolo de pruebas y resultados reales disponibles.
-
-## Limitaciones
-
-- La perspectiva debe ser similar.
-- La asociacion no prueba identidad individual.
-- Cambios menores pueden quedar en la clase sin cambios.
-- Oclusiones, sombras y luz extrema pueden generar falsos positivos o negativos.
-- YOLO solo reconoce las categorias de su conjunto entrenado.
+- Vocabulario abierto no significa detección universal: un objeto puede no estar representado por los conceptos que el modelo aprendió.
+- El modelo puede confundir elementos visualmente parecidos o no separar objetos muy juntos.
+- Plantas y árboles pueden detectarse como una sola instancia grande, no como cada hoja o rama.
+- Los objetos pequeños, lejanos, ocultos o con poca iluminación pueden no detectarse.
+- El coste de ejecución en CPU puede ser elevado; el rendimiento depende del equipo.
+- Los cambios de perspectiva, oclusiones y diferencias de iluminación pueden afectar la asociación.
+- La detección no identifica personas ni animales individualmente ni determina propietarios o causas de cambios.
