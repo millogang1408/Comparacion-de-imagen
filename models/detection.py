@@ -7,6 +7,7 @@ class Detection:
     class_name: str
     confidence: float
     box: tuple[float, float, float, float]
+    family: str | None = None
 
     @property
     def center(self) -> tuple[float, float]:

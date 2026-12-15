@@ -20,7 +20,8 @@ def draw_detections(image_bgr, detections, change_types: dict[int, str],
         x1, y1, x2, y2 = (round(value) for value in detection.box)
         cv2.rectangle(canvas, (x1, y1), (x2, y2), color, 2)
         pair_label = f" #{pair_ids[index]}" if index in pair_ids else ""
-        label = f"{detection.class_name}{pair_label} {detection.confidence:.2f}"
+        family_label = f"[{detection.family}] " if detection.family else ""
+        label = f"{family_label}{detection.class_name}{pair_label} {detection.confidence:.2f}"
         label_y = max(16, y1 - 7)
         cv2.putText(canvas, label, (x1 + 3, label_y), cv2.FONT_HERSHEY_SIMPLEX,
                     0.48, color, 3, cv2.LINE_AA)

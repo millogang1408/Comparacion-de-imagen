@@ -13,6 +13,8 @@ def generate_report(output_path: str | Path, image_a_path: str, image_b_path: st
     output.parent.mkdir(parents=True, exist_ok=True)
 
     counts = Counter(change.change_type for change in changes)
+    family_counts = Counter(getattr(detection, "family", None) or "sin clasificar"
+                             for detection in detections_a + detections_b)
     category_counts = {}
     for change in changes:
         category_counts.setdefault(change.category, Counter())
@@ -33,6 +35,9 @@ def generate_report(output_path: str | Path, image_a_path: str, image_b_path: st
         f"Objetos desaparecidos: {counts['desaparecido']}",
         f"Objetos desplazados: {counts['desplazado']}",
         f"Objetos sin cambios: {counts['sin cambios']}",
+        "",
+        "Conteo por familia (ambas imagenes):",
+        *[f"- {family}: {amount}" for family, amount in sorted(family_counts.items())],
         "",
         "Detalle por categoria:",
     ]
