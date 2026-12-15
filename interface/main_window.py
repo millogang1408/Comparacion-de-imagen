@@ -10,7 +10,7 @@ from PIL import Image, ImageTk
 from association.classification import classify_changes, summarize_changes
 from association.matching import associate
 from interface.results_view import draw_results, draw_legend
-from models.detector import ObjectDetector
+from models.open_vocabulary_detector import OpenVocabularyDetector
 from processing.image_validation import load_image, validate_image_pair
 from processing.preprocessing import preprocess
 from reports.report_generator import generate_report
@@ -224,7 +224,7 @@ class MainWindow:
             processed_a = preprocess(image_a, config["preprocess_mode"])
             processed_b = preprocess(image_b, config["preprocess_mode"])
 
-            detector = ObjectDetector(confidence_threshold=config["confidence"])
+            detector = OpenVocabularyDetector(confidence_threshold=config["confidence"])
             detections_a = detector.detect(processed_a, config["confidence"])
             detections_b = detector.detect(processed_b, config["confidence"])
 
@@ -319,7 +319,7 @@ class MainWindow:
         if path:
             generate_report(path, self.image_a_path.get(), self.image_b_path.get(),
                             self.detections_a, self.detections_b, self.changes,
-                            "yolo11n.pt", self.confidence.get(),
+                            "yolov8s-worldv2.pt", self.confidence.get(),
                             self.result_a, self.result_b)
             messagebox.showinfo("Informe exportado", f"Informe guardado en:\n{path}")
 
