@@ -1,71 +1,63 @@
 # Sistema de detección y clasificación de cambios en imágenes
 
-Aplicación de escritorio en Python que compara dos fotografías de un mismo espacio y clasifica cambios por categoría de objeto: nuevos, desaparecidos, desplazados y sin cambios.
+Aplicación de escritorio en Python que compara dos fotografías de un mismo espacio y clasifica objetos como nuevos, desaparecidos, desplazados o sin cambios.
 
-## Modos de análisis
+## Detector de objetos
 
-- **Objetos (interfaz actual):** YOLO11 nano detecta objetos de las categorías COCO y el sistema los asocia por geometría.
-- **Escenas exteriores (módulo experimental):** processing/outdoor_change_detection.py alinea imágenes con ORB + homografía y propone regiones visualmente diferentes. Este módulo todavía no está integrado como opción en la interfaz.
+La interfaz utiliza **YOLO-World** con un vocabulario configurable. La primera versión contempla cuatro familias:
 
-## Requisitos
+- **Personas:** personas, niños y adultos.
+- **Animales:** perros, gatos, aves y otros animales incluidos en el vocabulario.
+- **Plantas:** árboles, palmeras, arbustos, flores, césped y plantas en macetas.
+- **Objetos:** vehículos, muebles, elementos de vivienda, herramientas y otros objetos cotidianos.
 
-- Windows 11
-- Python 3.10 o posterior compatible
-- Alrededor de 1 GB libre para el entorno y las dependencias
-- Conexión a Internet solo para descargar yolo11n.pt la primera vez
+El vocabulario está definido en `models/open_vocabulary_detector.py`. Se puede ampliar agregando términos y asignándolos a una familia. El detector devuelve cajas delimitadoras y etiquetas; no genera mapas de regiones de diferencia.
 
-## Instalación
+## Flujo de comparación
 
-Desde la carpeta del proyecto:
+1. Se cargan las dos fotografías y se comprueba que sus dimensiones sean compatibles.
+2. Se aplica el preprocesamiento seleccionado.
+3. El detector reconoce las categorías del vocabulario en cada fotografía.
+4. Las detecciones se agrupan por clase y se asocian mediante el algoritmo húngaro y el coste geométrico.
+5. Cada detección se clasifica como nueva, desaparecida, desplazada o sin cambios.
+6. Se dibujan cajas y etiquetas sobre las fotografías originales y se permite exportar el resultado.
 
-\`\`\`powershell
+La asociación es una correspondencia por clase y geometría; no demuestra identidad física entre dos detecciones.
+
+## Requisitos e instalación
+
+- Python 3.10 o posterior.
+- Dependencias de `requirements.txt`.
+- Conexión a Internet durante la primera ejecución para descargar `yolov8s-worldv2.pt`.
+
+En PowerShell, desde la carpeta del proyecto:
+
+```powershell
 python -m venv venv
-venv\\Scripts\\activate
+venv\Scripts\activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-\`\`\`
-
-## Ejecución
-
-\`\`\`powershell
 python main.py
-\`\`\`
-
-## Uso del modo actual
-
-1. Seleccione la fotografía inicial.
-2. Seleccione la fotografía posterior.
-3. Ajuste confianza, coste, umbral de movimiento y preprocesamiento.
-4. Pulse Iniciar análisis.
-5. Consulte la tabla y las cajas coloreadas.
-6. Use Guardar imágenes o Exportar informe.
-
-Las cajas se representan sobre las fotografías originales. Los identificadores mostrados son temporales y no representan identidad física.
-
-## Modelo
-
-Se utiliza Ultralytics YOLO11 nano (yolo11n.pt), versión ligera para CPU. El modelo reconoce las 80 categorías COCO. No detecta semánticamente cualquier elemento de una escena.
+```
 
 ## Pruebas
 
-\`\`\`powershell
+```powershell
 python -m pytest
-\`\`\`
+```
 
-Las pruebas usan detecciones e imágenes sintéticas. No sustituyen la validación con fotografías reales.
+Las pruebas automatizadas utilizan modelos simulados para comprobar la conversión de resultados y la asignación de familias. No equivalen a una validación de precisión con fotografías reales.
 
-## Documentación
+## Limitaciones conocidas
 
-- documentation/ARQUITECTURA.md: diseño técnico.
-- documentation/MODELO_LIMITACIONES.md: modelo y limitaciones.
-- documentation/EXTERIORES.md: enfoque experimental para escenas exteriores.
-- documentation/VALIDACION.md: protocolo de pruebas y resultados reales disponibles.
+- Vocabulario abierto no significa detección universal: un objeto puede no estar representado por los conceptos que el modelo aprendió.
+- El modelo puede confundir elementos visualmente parecidos o no separar objetos muy juntos.
+- Plantas y árboles pueden detectarse como una sola instancia grande, no como cada hoja o rama.
+- Los objetos pequeños, lejanos, ocultos o con poca iluminación pueden no detectarse.
+- El coste de ejecución en CPU puede ser elevado; el rendimiento depende del equipo.
+- Los cambios de perspectiva, oclusiones y diferencias de iluminación pueden afectar la asociación.
+- La detección no identifica personas ni animales individualmente ni determina propietarios o causas de cambios.
 
-## Limitaciones
+## Módulo experimental anterior
 
-- La perspectiva debe ser similar para el modo de objetos.
-- La asociación no prueba identidad individual.
-- Cambios menores pueden quedar en la clase sin cambios.
-- Oclusiones, sombras y luz extrema pueden generar falsos positivos o negativos.
-- YOLO solo reconoce las categorías de su conjunto entrenado.
-- El modo exterior experimental detecta regiones diferentes, pero aún no identifica el tipo de elemento ni está conectado a la interfaz.
+`processing/outdoor_change_detection.py` contiene un experimento separado de diferencias por regiones. No forma parte del flujo de la interfaz ni del resultado principal basado en identificación de objetos.
