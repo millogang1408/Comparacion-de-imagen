@@ -29,7 +29,7 @@ def test_prompt_vocabulary_covers_four_families():
 def test_detector_returns_family_and_detection_fields(monkeypatch):
     result = SimpleNamespace(boxes=SimpleNamespace(
         xyxy=[Box((1, 2, 30, 40)), Box((50, 5, 90, 60))],
-        cls=[Value(0), Value(3)],
+        cls=[Value(0), Value(23)],
         conf=[Value(0.91), Value(0.76)],
     ))
 
