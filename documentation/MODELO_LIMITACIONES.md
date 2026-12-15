@@ -1,40 +1,32 @@
-# Modelo, categorias y limitaciones
+# Modelo, vocabulario y limitaciones
 
-## Modelo utilizado
+## Modelo utilizado en la interfaz
 
-- Nombre: YOLO11n.
-- Archivo: `yolo11n.pt`.
+- Modelo: YOLO-World `yolov8s-worldv2.pt`.
 - Framework: Ultralytics.
-- Version registrada durante la validacion previa: Ultralytics 8.4.236.
-- Entrenamiento: modelo previamente entrenado sobre las categorias COCO disponibles en Ultralytics.
-- Cobertura documentada: 80 categorias COCO.
+- Tipo: detección de objetos con vocabulario abierto guiado por texto.
+- API: `YOLOWorld` y `set_classes()`.
+- La primera ejecución descarga los pesos si no están disponibles localmente.
 
-El peso se descarga desde Ultralytics la primera vez que se construye el detector. La disponibilidad de Internet puede ser necesaria en esa primera ejecucion.
+El vocabulario personalizado se declara en `models/open_vocabulary_detector.py` y se divide en cuatro familias: persona, animal, planta y objeto. El detector devuelve cajas delimitadoras, nombre de clase, confianza y familia.
 
-## Funcionamiento implementado
+## Funcionamiento
 
-El detector actual procesa cada fotografia completa mediante una llamada a `model.predict()`. No divide las imagenes en cuatro recortes ni fusiona detecciones procedentes de recortes. Cualquier referencia anterior a ese mecanismo no describe la implementacion actual.
+Cada fotografía se procesa por separado. Las detecciones de ambas imágenes se agrupan por identificador de clase y se asocian mediante el algoritmo húngaro y el coste geométrico ya existente. Después se clasifican como nuevas, desaparecidas, desplazadas o sin cambios.
 
-El umbral inicial de confianza de la interfaz es `0.10`, ajustable desde la configuracion. El detector rechaza valores fuera del intervalo `[0.0, 1.0]`.
+Las etiquetas de familia se muestran en las cajas y los resultados conservan la estructura común `Detection`, para mantener la compatibilidad con el módulo de asociación y el generador de informes.
 
-La aplicacion compara las detecciones de ambas fotografias por categoria y geometria. La asociacion no demuestra que dos detecciones sean el mismo objeto fisico.
+## Alcance y limitaciones
 
-## Preprocesamiento
+- El vocabulario abierto permite solicitar conceptos fuera de las 80 clases COCO, pero no garantiza que el modelo reconozca cualquier objeto.
+- Los términos incluidos actualmente son una selección inicial y deben ampliarse y validarse con las escenas reales del proyecto.
+- Una detección de árbol o arbusto puede representar una masa vegetal completa, no cada planta individual.
+- Las especies concretas, objetos raros, pequeños o parcialmente ocultos pueden pasar inadvertidos.
+- Las cajas delimitadoras no separan perfectamente elementos que se superponen.
+- La asociación usa categoría y geometría; no es reconocimiento de identidad física.
+- La perspectiva, iluminación, sombras y oclusiones pueden afectar los resultados.
+- El modelo `yolov8s-worldv2.pt` puede resultar lento en CPU. Debe medirse el tiempo en el equipo donde se ejecutará.
 
-La interfaz inicia con el modo `clahe`, pero permite elegir `none`, `clahe`, `luminance` y `clahe_luminance`. CLAHE mejora el contraste local y la normalizacion ajusta la luminancia; ninguno de estos metodos garantiza eliminar las diferencias de iluminacion ni mejorar siempre la deteccion.
+## Validación pendiente
 
-Las transformaciones se aplican a las dos imagenes por separado antes de ejecutar el detector. Los resultados se dibujan sobre las imagenes originales.
-
-## Limitaciones
-
-- El modelo solo reconoce las categorias para las que fue entrenado.
-- La deteccion se realiza sobre la imagen completa; objetos pequeños o lejanos pueden pasar inadvertidos.
-- Una perspectiva o posicion de camara distinta puede alterar la geometria y provocar asociaciones incorrectas.
-- Oclusiones, sombras, reflejos y cambios fuertes de iluminacion pueden generar falsos positivos o negativos.
-- Dos objetos de la misma categoria pueden intercambiar posiciones y asociarse incorrectamente.
-- La clasificacion de desplazamiento depende de las cajas detectadas y del umbral geometrico.
-- El sistema no determina identidad individual, propietario, causa ni responsable de un cambio.
-
-## Trabajo futuro
-
-Se puede evaluar deteccion por recortes solapados, alineacion geometrica, segmentacion o un modelo ajustado a las categorias del escenario. Estas mejoras requieren pruebas comparativas y datos etiquetados antes de incorporarse a la version estable.
+Las pruebas automatizadas verifican la integración y el formato de las detecciones mediante modelos simulados. Antes de afirmar que el sistema cumple el objetivo con precisión, hay que ejecutar el modelo real sobre un conjunto de fotografías etiquetadas y medir precisión, exhaustividad, falsos positivos, falsos negativos y tiempo de ejecución.
